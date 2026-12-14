@@ -17,11 +17,16 @@ from mcp.client.stdio import StdioServerParameters
 
 CASES = [
     ("pixera_status", {}),
+    ("pixera_overview", {}),
+    ("pixera_resources", {}),
+    ("pixera_screens", {}),
+    ("pixera_outputs", {}),
+    ("pixera_events", {}),
     ("pixera_search", {"query": "refresh resource"}),
     ("pixera_describe", {"name": "Pixera.Compound.refreshResource"}),
-    ("pixera_query", {"method": "Pixera.Screens.getScreenNames"}),
     ("pixera_query", {"method": "Pixera.Timelines.getTimelineNames"}),
     ("pixera_query", {"method": "Pixera.Resources.getJsonDescrip", "max_chars": 1500}),
+    ("pixera_timeline", {"name": "no such timeline"}),
     # These must be refused before anything is sent:
     ("pixera_query", {"method": "Pixera.Timelines.Timeline.getLayerNames", "params": {}}),
     ("pixera_query", {"method": "Pixera.Timelines.Timeline.play", "params": {"handle": 1}}),

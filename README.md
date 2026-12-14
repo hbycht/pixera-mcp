@@ -75,6 +75,33 @@ next to it, for the revision) and point `--api-json` at the copy.
 
 ## Tools
 
+### Workflow tools
+
+They take names and paths instead of handles, report what does not exist together with what does, and
+read the result back after every change.
+
+| Tool | Level | Purpose |
+|---|---|---|
+| `pixera_overview` | read | project, timelines (mode, time, layers), screens, resource counts |
+| `pixera_resources` | read | resource paths and types; optionally resolution and file path |
+| `pixera_timeline` | read | one timeline: layers (media, opacity, volume, transform, screen groups, clips in seconds) and cues |
+| `pixera_screens` | read | screens and LED objects: position, rotation, scale, size, content resolution, outputs |
+| `pixera_outputs` | read | live systems, graphics cards, enabled outputs with assigned screens, Art-Net/sACN streams |
+| `pixera_events` | read | what changed since the last call (transport, positions, cues, clips) |
+| `pixera_transport` | write | play, pause, stop, toggle or seek a timeline |
+| `pixera_apply_cue` | write | apply a cue by name or number, optionally blended |
+| `pixera_assign_resource` | write | set a layer's media |
+| `pixera_set_layer` | write | opacity, volume (with fade), mute, position, rotation, size |
+| `pixera_add_resource` | write | add a media file to a folder |
+| `pixera_relink_resource` | write | point a resource at another file |
+| `pixera_refresh` | write | reload a resource or folder from disk and rebuild its preview |
+| `pixera_set_screen` | write | position, rotation, scale, size, content resolution, visibility |
+| `pixera_import_model` | write | import an obj/fbx/gltf as LED object or projection screen |
+
+### API tools
+
+For everything the workflow tools do not cover.
+
 | Tool | Level | Purpose |
 |---|---|---|
 | `pixera_status` | read | target, reachability, API revision, project, license, description in use |
@@ -93,7 +120,10 @@ Suggested Claude Code permissions (`.claude/settings.json`):
 {
   "permissions": {
     "allow": ["mcp__pixera__pixera_status", "mcp__pixera__pixera_search",
-              "mcp__pixera__pixera_describe", "mcp__pixera__pixera_query"],
+              "mcp__pixera__pixera_describe", "mcp__pixera__pixera_query",
+              "mcp__pixera__pixera_overview", "mcp__pixera__pixera_resources",
+              "mcp__pixera__pixera_timeline", "mcp__pixera__pixera_screens",
+              "mcp__pixera__pixera_outputs", "mcp__pixera__pixera_events"],
     "ask": ["mcp__pixera__pixera_call_critical"]
   }
 }

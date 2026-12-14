@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import socket
 import threading
+import time
 from collections.abc import Callable
 
 import pytest
@@ -20,6 +21,7 @@ class FakePixera:
         self.close_after_reply = close_after_reply
         self.requests: list[dict] = []
         self.connections = 0
+        self.closed = threading.Event()  # set when the server dropped a connection on purpose
         self._server = socket.create_server(("127.0.0.1", 0))
         self.port = self._server.getsockname()[1]
         threading.Thread(target=self._serve, daemon=True).start()
@@ -48,6 +50,8 @@ class FakePixera:
                     for message in self.handler(request):
                         conn.sendall(json.dumps(message).encode() + DELIMITER)
                     if self.close_after_reply:
+                        conn.close()
+                        self.closed.set()
                         return
 
     def close(self) -> None:
@@ -102,6 +106,8 @@ def test_events_before_reply_are_buffered(fake_factory):
 def test_reconnects_after_pixera_closed_the_connection(fake_factory):
     server, client = fake_factory(reply(1), close_after_reply=True)
     assert client.call("Pixera.Utility.noop") == 1
+    assert server.closed.wait(2)
+    time.sleep(0.05)  # let the FIN reach the client socket, as after a real Pixera restart
     assert client.call("Pixera.Utility.noop") == 1
     assert server.connections == 2
 

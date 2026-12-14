@@ -17,24 +17,30 @@ from .client import PixeraClient, PixeraError
 from .safety import Level, classify
 from .spec import ApiSpec, Method, choose_spec, locate_specs
 from .trim import render
+from .workflows import Workflows
+from .workflows import register as register_workflows
 
 INSTRUCTIONS = """\
 Controls a running PIXERA media server through its Native API (JSON-RPC over TCP).
 
-1. Look methods up, never guess them: pixera_search finds methods by English terms
-   (e.g. "layer opacity"), pixera_describe shows a method, a class or a namespace.
-2. Pixera.Compound has name-based shortcuts: resources as "Media/Folder/file.png",
-   layers as "Timeline.Layer" (a layer group adds a level). Everything else works with
-   handles: get one (e.g. Pixera.Timelines.getTimelineFromName), then call class
-   methods with {"handle": <int>, ...}. pixera_describe on a class lists where its
-   handles come from.
-3. Read with pixera_query and change with pixera_call. Use pixera_call_critical only
+1. Start with pixera_overview. The workflow tools (pixera_timeline, pixera_resources,
+   pixera_screens, pixera_outputs, pixera_events, pixera_transport, pixera_apply_cue,
+   pixera_assign_resource, pixera_set_layer, pixera_set_screen, pixera_refresh, ...)
+   take names and paths, check them and read the result back. Prefer them.
+2. For anything else use the raw API. Look methods up, never guess them:
+   pixera_search finds methods by English terms (e.g. "layer opacity"),
+   pixera_describe shows a method, a class or a namespace.
+3. Paths: resources "Media/Folder/file.png", layers "Timeline.Layer" (a layer group
+   adds a level). Class methods need a handle: get one (e.g.
+   Pixera.Timelines.getTimelineFromName), then pass {"handle": <int>, ...}.
+   pixera_describe on a class lists where its handles come from.
+4. Read with pixera_query and change with pixera_call. Use pixera_call_critical only
    after the user has confirmed that exact call: it deletes, saves or loads the
    project, touches files, runs scripts, or stops, restarts or shuts down systems.
-4. After a change, read the value back to check it.
+5. After a raw change, read the value back to check it.
 
 Transport modes: 1 play, 2 pause, 3 stop. Names must match exactly, including
-trailing spaces.
+trailing spaces. Unknown names make Pixera return handle 0.
 """
 
 TOOL_FOR: dict[Level, str] = {
@@ -168,18 +174,22 @@ class PixeraTools:
             )
         if allowed == "critical" and level != "critical":
             raise ToolError(f"{method} is not critical. Use {TOOL_FOR[level]}.")
+        result = self.checked_call(method, params)
+        if result is None:
+            return "OK (no return value)"
+        return render(result, max_chars)
+
+    def checked_call(self, method: str, params: dict[str, Any]) -> Any:
+        """Validate against the API description (if available), then call Pixera."""
         spec = self.spec_or_none()
         if spec is not None:
             errors = spec.validate(method, params)
             if errors:
                 raise ToolError("Not sent to Pixera:\n- " + "\n- ".join(errors))
         try:
-            result = self.client.call(method, params)
+            return self.client.call(method, params)
         except PixeraError as exc:
             raise ToolError(str(exc)) from exc
-        if result is None:
-            return "OK (no return value)"
-        return render(result, max_chars)
 
 
 def _params(params: dict[str, Any] | str | None) -> dict[str, Any]:
@@ -289,6 +299,7 @@ def build_server(tools: PixeraTools) -> MCPServer:
         stopping, restarting or shutting down systems. Only after the user confirmed this exact call."""
         return tools.invoke("critical", method, params, max_chars)
 
+    register_workflows(server, Workflows(tools.checked_call))
     return server
 
 

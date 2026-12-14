@@ -1,6 +1,6 @@
 [project]
 name = "pixera-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "MCP server for the PIXERA Native API, with method search and validation from the installed pixera_api.json"
 readme = "README.md"
 license = "MIT"
